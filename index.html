@@ -25,11 +25,11 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;str
 #app{position:relative;display:flex;flex-direction:column;justify-content:center;gap:14px;height:100%;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px);max-width:480px;margin:auto}
 .side{--c:40,120,255;--l:#7fd4ff;--lr:127,212,255;flex:0 0 calc((100% - 64px)*.4);width:80%;align-self:center;min-height:0;position:relative;cursor:pointer}
 #me{--c:255,45,60;--l:#ff8b93;--lr:255,139,147}
-.plate{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--c),.25),rgba(var(--c),.62) 50%,rgba(var(--c),.2));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.plate{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--c),.25),rgba(var(--c),.62) 50%,rgba(var(--c),.2))}
 .cracks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .side{transition:filter .9s ease .3s}
 .side.dead{filter:grayscale(1) brightness(.62)}
-.frame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 0 3px rgba(var(--c),.48))}
+.frame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:round;pointer-events:none}
 .frame.main{filter:drop-shadow(0 0 3px rgba(255,255,255,.48)) drop-shadow(0 0 8px rgba(var(--lr),.48)) drop-shadow(0 0 16px rgba(var(--c),.48))}
 .frame.halo{filter:drop-shadow(0 0 12px rgba(var(--lr),.48)) drop-shadow(0 0 24px rgba(var(--c),.48)) drop-shadow(0 0 40px rgba(var(--c),.48));opacity:0;will-change:opacity;animation:breath 2.600s cubic-bezier(.45,0,.55,1) infinite alternate}
 @keyframes breath{from{opacity:0}to{opacity:1}}
@@ -94,6 +94,7 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;str
 .lp.heal{color:#8dffc0;filter:drop-shadow(0 0 14px #1dff86) drop-shadow(0 3px 6px #000)}
 .lp.hurt{color:#ffd9d9;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 12px #ff3030) drop-shadow(0 0 26px #ff0000)}
 .flame{transform-origin:50% 100%;border-radius:50% 50% 45% 45%/70% 70% 30% 30%;background:radial-gradient(ellipse at 50% 82%,#fff6b0 0,#ffc21a 22%,#ff6a00 48%,rgba(200,25,0,.65) 66%,transparent 74%);mix-blend-mode:screen;filter:blur(1.5px)}
+@media (display-mode:standalone){html,body,#app,#bg{height:100vh}#bg{bottom:auto}}
 </style></head><body>
 <div id="bg" aria-hidden="true"><div class="sweep"></div></div>
 <div id="app">
@@ -193,7 +194,8 @@ function cracks(i,lp,animate){
 function panel(i){return $(i?"me":"opp")}
 function build(){[0,1].forEach(function(i){panel(i).innerHTML='<div class="plate"></div><svg class="cracks"></svg><svg class="frame"></svg><svg class="frame halo"></svg><svg class="frame main"></svg><div class="inner'+(!i&&S.flip?" flip":"")+'"><span class="name">'+NAMES[i]+'</span><span class="lp" role="img" aria-label="'+S.lp[i]+'">'+digits(S.lp[i])+'</span><span class="out">'+(S.lp[i]?"":"DEFEAT")+'</span><div class="fx"></div></div>'});frames()}
 function frames(){[0,1].forEach(function(i){
-  var el=panel(i),w=el.clientWidth,h=el.clientHeight,c=22,a=34,k=Math.min(44,h*.14);
+  var el=panel(i);[].forEach.call(el.querySelectorAll(".plate,.cracks,.frame"),function(n){el.replaceChild(n.cloneNode(false),n)});
+  var w=el.clientWidth,h=el.clientHeight,c=22,a=34,k=Math.min(44,h*.14);
   function pts(d){return[[c+d*.4,d],[w-a-d*.4,d],[w-d,k+d*.4],[w-d,h-c-d*.4],[w-c-d*.4,h-d],[a+d*.4,h-d],[d,h-k-d*.4],[d,c+d*.4]]}
   function path(d,dx,dy){return"M"+pts(d).map(function(p){return(p[0]+(dx||0))+" "+(p[1]+(dy||0))}).join("L")+"Z"}
   el.querySelector(".plate").style.clipPath=el.querySelector(".plate").style.webkitClipPath="polygon("+pts(6).map(function(p){return p[0]+"px "+p[1]+"px"}).join(",")+")";
@@ -211,6 +213,10 @@ function frames(){[0,1].forEach(function(i){
   var cr=el.querySelector(".cracks");cr.style.clipPath=cr.style.webkitClipPath=el.querySelector(".plate").style.clipPath;cracks(i,S.lp[i],false);
 })}
 window.addEventListener("resize",frames);
+window.addEventListener("pageshow",frames);
+if(window.ResizeObserver){var ro=new ResizeObserver(function(){requestAnimationFrame(frames)});ro.observe($("opp"));ro.observe($("me"))}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)frames()});
+[300,1200].forEach(function(t){setTimeout(frames,t)});
 function fx(box,cls,css,frames,opt,text){var e=document.createElement("div");e.className=cls;e.style.cssText=css;if(text)e.textContent=text;box.appendChild(e);var a=e.animate(frames,opt);a.onfinish=function(){e.remove()};return e}
 function change(i,from,to){
   cracks(i,to,true);var el=panel(i),box=el.querySelector(".fx"),num=el.querySelector(".lp"),up=to>from,p=to?Math.min(1,Math.max(0,from-to)/START):1,w=el.clientWidth,h=el.clientHeight,k;
